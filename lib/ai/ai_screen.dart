@@ -570,7 +570,7 @@ class AiScreenState extends State<AiScreen> {
   }
 
   static void teleportToAiScreen(BuildContext context, String query) {
-    if(Constants.shouldShowProServices) {
+    if(Constants.shouldShowProServices && Constants.firebaseAvailable) {
       UserDatabaseHelper.db.insertAiQueries(query, '').then((value) {
         if(context.mounted) {
           LoginScreenState.showPaywall(context, "/ai");

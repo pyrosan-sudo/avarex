@@ -27,49 +27,73 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22.23.1'
-
-      - name: Generate Firebase configuration
-        timeout-minutes: 10
-        env:
-          GOOGLE_SERVICES_KEY: ${{ secrets.GOOGLE_SERVICES_KEY }}
+      - name: Prepare Firebase-disabled build
         run: |
-          if [ -z "$GOOGLE_SERVICES_KEY" ]; then
-            echo "::error::The GOOGLE_SERVICES_KEY Actions secret is missing."
-            exit 1
-          fi
+          cat > lib/firebase_options.dart <<'DART'
+          import 'package:firebase_core/firebase_core.dart';
 
-          npm install -g firebase-tools@15.22.1
-          printf '%s' "$GOOGLE_SERVICES_KEY" | base64 -d > key.json
-          export GOOGLE_APPLICATION_CREDENTIALS="$GITHUB_WORKSPACE/key.json"
+          class DefaultFirebaseOptions {
+            static FirebaseOptions get currentPlatform => throw UnsupportedError(
+                  'Firebase is disabled in this APK build.',
+                );
+          }
+          DART
 
-          firebase projects:list --json > firebase-projects.json
-          python3 - <<'PY'
-          import json
-          import sys
+      - name: Build Firebase-disabled APK
+        run: flutter build apk --release --dart-define=FIREBASE_ENABLED=false
 
-          with open("firebase-projects.json", encoding="utf-8") as projects_file:
-              response = json.load(projects_file)
+      - name: Save Firebase-disabled APK
+        run: |
+          mkdir -p build/apk-artifacts
+          cp build/app/outputs/flutter-apk/app-release.apk build/apk-artifacts/avarex-release-no-firebase.apk
 
-          projects = response.get("result", [])
-          if not any(project.get("projectId") == "avarex-479ae" for project in projects):
-              print("::error::The Firebase credentials cannot access project avarex-479ae.")
-              sys.exit(1)
-          PY
-
-          dart pub global activate flutterfire_cli
-          flutterfire configure --project avarex-479ae --platforms android --yes < /dev/null
-
-      - name: Build Android APK
-        run: flutter build apk --release
-
-      - name: Upload APK artifact
+      - name: Upload Firebase-disabled APK
         uses: actions/upload-artifact@v7
         with:
           name: avarex-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/apk-artifacts/avarex-release-no-firebase.apk
+          archive: false
+          retention-days: 14
+
+      - name: Restore Firebase client configuration
+        id: firebase-config
+        env:
+          FIREBASE_OPTIONS_DART_B64: ${{ secrets.FIREBASE_OPTIONS_DART_B64 }}
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -z "$FIREBASE_OPTIONS_DART_B64" ] || [ -z "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Firebase backup APK skipped; configure both client-config secrets to enable it."
+            exit 0
+          fi
+
+          printf '%s' "$FIREBASE_OPTIONS_DART_B64" | base64 --decode > lib/firebase_options.dart
+          printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > android/app/google-services.json
+          test -s lib/firebase_options.dart
+          python3 - <<'PY'
+          import json
+
+          with open("android/app/google-services.json", encoding="utf-8") as config_file:
+              config = json.load(config_file)
+
+          assert config.get("project_info", {}).get("project_id"), "Missing Firebase project_id"
+          PY
+
+          echo "available=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build Firebase-enabled backup APK
+        if: steps.firebase-config.outputs.available == 'true'
+        run: flutter build apk --release --dart-define=FIREBASE_ENABLED=true
+
+      - name: Save Firebase-enabled backup APK
+        if: steps.firebase-config.outputs.available == 'true'
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/apk-artifacts/avarex-release-firebase-backup.apk
+
+      - name: Upload Firebase-enabled backup APK
+        if: steps.firebase-config.outputs.available == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: avarex-firebase-backup-apk
+          path: build/apk-artifacts/avarex-release-firebase-backup.apk
           archive: false
           retention-days: 14

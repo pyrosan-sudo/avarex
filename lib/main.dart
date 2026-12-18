@@ -108,7 +108,7 @@ class MainApp extends StatelessWidget {
               '/checklists': (context) => const ChecklistScreen(),
               '/performance': (context) => const AircraftPerformanceScreen(),
               '/logbook': (context) => const LogbookScreen(),
-              '/pro': (context) => const LoginScreen(),
+              if (Constants.firebaseAvailable) '/pro': (context) => const LoginScreen(),
               if(Constants.shouldShowBluetoothSpp) '/io': (context) => const IoScreen(),
               if(Constants.shouldShowDeviceLink) '/link': (context) => const LinkScreen(),
               '/notes': (context) => const WritingScreen(),
@@ -116,11 +116,11 @@ class MainApp extends StatelessWidget {
               '/weather3d': (context) => const Weather3DScreen(),
               '/pfd': (context) => const PfdScreen(),
               '/plan_actions': (context) => const PlanActionScreen(),
-              '/ai': (context) => const AiScreen(),
-              '/backup': (context) => const BackupScreen(),
-              '/messages': (context) => const AppNoticesScreen(),
-              '/community': (context) => const CommunityScreen(),
-              '/scheduler': (context) => const SchedulerScreen(),
+              if (Constants.firebaseAvailable) '/ai': (context) => const AiScreen(),
+              if (Constants.firebaseAvailable) '/backup': (context) => const BackupScreen(),
+              if (Constants.firebaseAvailable) '/messages': (context) => const AppNoticesScreen(),
+              if (Constants.firebaseAvailable) '/community': (context) => const CommunityScreen(),
+              if (Constants.firebaseAvailable) '/scheduler': (context) => const SchedulerScreen(),
               '/popup': (context) {
                   final args = ModalRoute.of(context)!.settings.arguments as List<Destination>;
                   return LongPressScreen(destinations: args);

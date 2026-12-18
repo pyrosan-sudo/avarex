@@ -76,6 +76,8 @@ On `master`, a version change in `pubspec.yaml` uploads Android to the Play **in
 
 To retry a Windows draft upload without bumping the version: **Actions → Windows → Run workflow** (branch `master`).
 
+For a manual Android APK, run **Actions → Build Android APK** on `master`. It always uploads a Firebase-disabled APK; account, cloud backup, community, scheduler, and AI features are hidden in that build. An optional Firebase-enabled backup APK is also built when both `FIREBASE_OPTIONS_DART_B64` and `GOOGLE_SERVICES_JSON_B64` Actions secrets are configured. These should contain the base64-encoded `lib/firebase_options.dart` and `android/app/google-services.json` client configuration files, not a Firebase service-account key.
+
 Play and TestFlight “What’s new” is generated from the **AvareX Releases** section in `USER_MANUAL.md` (`bash .github/scripts/update-whatsnew.sh`). Do not hand-edit `store/whatsnew/whatsnew-en-US`.
 
 Required secrets (that store is skipped if the credential is unset):

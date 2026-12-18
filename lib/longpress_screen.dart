@@ -207,7 +207,7 @@ class LongPressScreenState extends State<LongPressScreen> {
                   for (String v in lines)
                     Card(
                       child: ListTile(
-                        leading: Constants.shouldShowProServices
+                        leading: Constants.shouldShowProServices && Constants.firebaseAvailable
                             ? IconButton(
                                 icon: const Icon(Icons.translate),
                                 tooltip: "Translate",

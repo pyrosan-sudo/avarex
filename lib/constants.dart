@@ -161,12 +161,18 @@ class Constants {
   static final bool shouldShowDeviceLink = !kIsWeb;
   static final bool shouldShouldReview = (Platform.isMacOS || Platform.isIOS | Platform.isAndroid || Platform.isWindows);
   static final bool shouldShowProServices = (Platform.isIOS || Platform.isAndroid);
+  static const bool firebaseBuildEnabled = bool.fromEnvironment(
+    'FIREBASE_ENABLED',
+    defaultValue: true,
+  );
 
   // Whether the Firebase-backed cloud features (e.g. Airport Businesses &
   // Reviews) are available. Firebase is only initialized on these platforms
   // (see main.dart), so this is a capability gate, NOT a Pro/paywall gate.
+  // The Android APK workflow can disable them for its Firebase-free build.
   // Flight Intelligence stays on shouldShowProServices (iOS/Android).
   static final bool firebaseAvailable =
+      firebaseBuildEnabled &&
       (Platform.isIOS || Platform.isAndroid || Platform.isWindows || Platform.isMacOS);
 
 }
